@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Target Practice Game</title>
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    font-family:Arial,sans-serif;
+    background:#111;
+}
+#gameCanvas{
+    display:block;
+    background:linear-gradient(#6ec6ff,#2e7d32);
+}
+#ui{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:22px;
+    font-weight:bold;
+}
+#gameOver{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    color:white;
+    font-size:40px;
+    display:none;
+    text-align:center;
+}
+button{
+    padding:10px 20px;
+    font-size:18px;
+}
+</style>
+</head>
+<body>
+
+<div id="ui">
+    Score: <span id="score">0</span> |
+    Time: <span id="time">30</span>
+</div>
+
+<div id="gameOver">
+    <h2>Game Over</h2>
+    <p>Your Score: <span id="finalScore"></span></p>
+    <button onclick="location.reload()">Play Again</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let score=0;
+let timeLeft=30;
+let gameRunning=true;
+
+const targets=[];
+
+function createTarget(){
+    targets.push({
+        x:Math.random()*(canvas.width-80)+40,
+        y:Math.random()*(canvas.height-200)+100,
+        r:30,
+        dx:(Math.random()*4+2)*(Math.random()>0.5?1:-1),
+        dy:(Math.random()*4+2)*(Math.random()>0.5?1:-1)
+    });
+}
+
+for(let i=0;i<5;i++) createTarget();
+
+function drawTarget(t){
+    ctx.beginPath();
+    ctx.arc(t.x,t.y,t.r,0,Math.PI*2);
+    ctx.fillStyle="red";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(t.x,t.y,18,0,Math.PI*2);
+    ctx.fillStyle="white";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(t.x,t.y,8,0,Math.PI*2);
+    ctx.fillStyle="black";
+    ctx.fill();
+}
+
+function update(){
+    if(!gameRunning) return;
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    targets.forEach(t=>{
+        t.x+=t.dx;
+        t.y+=t.dy;
+
+        if(t.x<t.r || t.x>canvas.width-t.r) t.dx*=-1;
+        if(t.y<t.r || t.y>canvas.height-t.r) t.dy*=-1;
+
+        drawTarget(t);
+    });
+
+    requestAnimationFrame(update);
+}
+
+function shoot(x,y){
+    if(!gameRunning) return;
+
+    for(let i=targets.length-1;i>=0;i--){
+        let t=targets[i];
+        let dist=Math.hypot(x-t.x,y-t.y);
+
+        if(dist<t.r){
+            score++;
+            document.getElementById("score").textContent=score;
+            targets.splice(i,1);
+            createTarget();
+            break;
+        }
+    }
+}
+
+canvas.addEventListener("click",e=>{
+    shoot(e.clientX,e.clientY);
+});
+
+canvas.addEventListener("touchstart",e=>{
+    const touch=e.touches[0];
+    shoot(touch.clientX,touch.clientY);
+});
+
+const timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById("time").textContent=timeLeft;
+
+    if(timeLeft<=0){
+        clearInterval(timer);
+        gameRunning=false;
+        document.getElementById("finalScore").textContent=score;
+        document.getElementById("gameOver").style.display="block";
+    }
+},1000);
+
+update();
+</script>
+
+</body>
+</html>
